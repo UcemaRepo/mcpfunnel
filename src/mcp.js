@@ -517,6 +517,22 @@ function crearServidor() {
     async (a) => salida(await llamar("/admitidos/sin-match", a))
   );
 
+  // ── conciliacion_planilla ─────────────────────────────────
+  server.registerTool(
+    "conciliacion_planilla",
+    {
+      title: "Leads de la planilla que no entraron a Salesforce",
+      description:
+        "Compara EN VIVO los leads de la planilla de Google 'carreras_grado' (pestaña Landing General Grado) contra los formularios de Salesforce y devuelve los que no entraron. Cruza por DNI, mail y telefono. No requiere la sesion cargada. Usar para 'entraron todos los leads de la landing', 'que leads de octubre faltan en Salesforce'.",
+      inputSchema: {
+        desde: z.string().describe("Fecha inicial AAAA-MM-DD (hora Argentina)."),
+        hasta: z.string().nullish().describe("Fecha final AAAA-MM-DD, incluida. Default: ahora."),
+        incluirDetalle: z.union([z.boolean(), z.string()]).nullish().describe("false = solo conteos, sin el listado de faltantes."),
+      },
+    },
+    async (a) => salida(await llamar("/conciliacion/planilla", a))
+  );
+
   // ── buscar_persona ────────────────────────────────────────
   server.registerTool(
     "buscar_persona",
