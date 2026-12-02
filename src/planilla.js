@@ -414,7 +414,38 @@ export function iniciarInformePlanilla() {
 // Rutas
 // ------------------------------------------------------------
 
-export function montarPlanilla(app, auth) {
+// Antes de conciliar recarga la sesion de Salesforce (datos por
+// asesor al dia). Espera hasta 90 s: si tarda mas, responde igual y
+// la carga sigue en segundo plano.
+const ESPERA_CARGA_MS = 90 * 1000;
+
+async function recargarConTope(recargarSesion) {
+  if (!recargarSesion) return { estado: "no_disponible" };
+  const carga = recargarSesion().then(
+    () => "completa",
+    (e) => `fallo: ${e.message}`
+  );
+  const tope = new Promise((r) =>
+    setTimeout(() => r("en_curso"), ESPERA_CARGA_MS).unref()
+  );
+  return { estado: await Promise.race([carga, tope]) };
+}
+
+// Leads de la sesion creados en el rango, por asesor.
+export function porAsesor(sesion, desde, hasta) {
+  const ini = Date.parse(desde);
+  const fin = Date.parse(hasta);
+  const out = {};
+  for (const l of sesion?.leads || []) {
+    const t = Date.parse(l.createdDate);
+    if (!(t >= ini && t <= fin)) continue;
+    const a = l.asesor || "sin_asesor";
+    out[a] = (out[a] || 0) + 1;
+  }
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]));
+}
+
+export function montarPlanilla(app, auth, { recargarSesion, getSesionActual } = {}) {
   const responderError = (res, err) => {
     console.error("Error /conciliacion/planilla:", err.message);
     res.status(err.status || 500).json({ ok: false, error: err.message });
@@ -422,10 +453,17 @@ export function montarPlanilla(app, auth) {
 
   app.get("/conciliacion/planilla", auth, async (req, res) => {
     try {
-      const r = await compararPlanilla(req.query);
+      const recargar = String(req.query.recargar ?? "true") !== "false";
+      const [carga, r] = await Promise.all([
+        recargar ? recargarConTope(recargarSesion) : { estado: "omitida" },
+        compararPlanilla(req.query),
+      ]);
       const detalle = String(req.query.incluirDetalle ?? "true") !== "false";
+      const sesion = getSesionActual?.();
       res.json({
         ok: true,
+        cargaSalesforce: carga.estado,
+        leadsPorAsesor: sesion ? porAsesor(sesion, r.desde, r.hasta) : null,
         ...r,
         faltantes: detalle ? r.faltantes : undefined,
       });
