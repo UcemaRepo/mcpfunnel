@@ -523,10 +523,11 @@ function crearServidor() {
     {
       title: "Leads de la planilla que no entraron a Salesforce",
       description:
-        "Compara EN VIVO los leads de la planilla de Google 'carreras_grado' (pestaña Landing General Grado) contra los formularios de Salesforce y devuelve los que no entraron. Cruza por DNI, mail y telefono. No requiere la sesion cargada. Usar para 'entraron todos los leads de la landing', 'que leads de octubre faltan en Salesforce'.",
+        "Compara EN VIVO los leads de la planilla de Google 'carreras_grado' (pestaña Landing General Grado) contra los formularios de Salesforce y devuelve los que no entraron. Cruza por DNI, mail y telefono. Antes recarga solo los datos de Salesforce y devuelve tambien los leads del periodo por asesor (leadsPorAsesor). Usar para 'entraron todos los leads de la landing', 'que leads de octubre faltan en Salesforce'.",
       inputSchema: {
         desde: z.string().describe("Fecha inicial AAAA-MM-DD (hora Argentina)."),
         hasta: z.string().nullish().describe("Fecha final AAAA-MM-DD, incluida. Default: ahora."),
+        recargar: z.union([z.boolean(), z.string()]).nullish().describe("Default true: recarga antes los datos de Salesforce (leads por asesor al dia). false = usa la sesion cargada."),
         incluirDetalle: z.union([z.boolean(), z.string()]).nullish().describe("false = solo conteos, sin el listado de faltantes."),
       },
     },

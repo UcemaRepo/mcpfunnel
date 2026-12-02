@@ -199,6 +199,27 @@ function salidaLead(l, { compacto, conTelefono }) {
   };
 }
 
+// Recarga Salesforce con los mismos valores que POST /cargar. Si
+// ya hay una carga en curso, espera esa en lugar de lanzar otra.
+let cargaActual = null;
+function recargarSesion() {
+  if (cargaActual) return cargaActual;
+  // Hay un POST /cargar en curso: no se lanza otra carga.
+  if (cargaEnProceso) return Promise.resolve(sesion);
+  cargaEnProceso = true;
+  cargaActual = cargarLeads({ desde: "2025-01-01T00:00:00Z", todosLosAsesores: false })
+    .then((r) => {
+      sesion = r;
+      ultimaCarga = new Date().toISOString();
+      return r;
+    })
+    .finally(() => {
+      cargaEnProceso = false;
+      cargaActual = null;
+    });
+  return cargaActual;
+}
+
 function getSesion() {
   if (!sesion) {
     throw new Error(
@@ -1755,7 +1776,7 @@ function filtrarLeads(leads, f = {}) {
 }
 
 montarAgregados(app, auth, getSesion, filtrarLeads);
-montarPlanilla(app, auth);
+montarPlanilla(app, auth, { recargarSesion, getSesionActual: () => sesion });
 montarPersona(app, auth, getSesion);
 montarSinMatch(app, auth, getSesion, resumirAdmitidosCapitas);
 montarErroresMensajeria(app, auth);
