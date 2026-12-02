@@ -32,6 +32,7 @@ import { montarSinMatch } from "./sin-match.js";
 import { montarErroresMensajeria } from "./errores-mensajeria.js";
 import { admitidosPorMes } from "./admitidos-por-mes.js";
 import { iniciarKeepAlive } from "./keepalive.js";
+import { montarPlanilla, iniciarInformePlanilla } from "./planilla.js";
 import { montarConciliacion } from "./conciliacion.js";
 
 const app = express();
@@ -1754,6 +1755,7 @@ function filtrarLeads(leads, f = {}) {
 }
 
 montarAgregados(app, auth, getSesion, filtrarLeads);
+montarPlanilla(app, auth);
 montarPersona(app, auth, getSesion);
 montarSinMatch(app, auth, getSesion, resumirAdmitidosCapitas);
 montarErroresMensajeria(app, auth);
@@ -1831,5 +1833,7 @@ app.listen(
     );
 
     iniciarKeepAlive();
+
+    iniciarInformePlanilla();
   }
 );
