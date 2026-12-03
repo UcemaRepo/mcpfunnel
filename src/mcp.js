@@ -91,6 +91,11 @@ const filtroCohorte = {
 
 // Filtros de atribucion compartidos por agregados y buscar_leads
 const filtrosAtribucion = {
+  utmSource: z.string().nullish().describe("UTM Source del formulario o parte, ej. 'facebook', 'google'."),
+  utmMedium: z.string().nullish().describe("UTM Medium o parte, ej. 'cpc'."),
+  utmCampaign: z.string().nullish().describe("UTM Campaign o parte."),
+  utmContent: z.string().nullish().describe("UTM Content o parte."),
+  nombreEvento: z.string().nullish().describe("Nombre del evento o parte, ej. 'Open House'."),
   colegio: z
     .string()
     .nullish()
@@ -400,6 +405,11 @@ function crearServidor() {
             "semestre",
             "beca",
             "gestionado",
+            "utmSource",
+            "utmMedium",
+            "utmCampaign",
+            "utmContent",
+            "nombreEvento",
             "programa",
             "motivoDesiste",
             "tipoDesiste",
@@ -435,6 +445,11 @@ function crearServidor() {
             "semestre",
             "beca",
             "gestionado",
+            "utmSource",
+            "utmMedium",
+            "utmCampaign",
+            "utmContent",
+            "nombreEvento",
             "programa",
             "motivoDesiste",
             "tipoDesiste",
