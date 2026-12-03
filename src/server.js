@@ -1093,6 +1093,13 @@ app.get(
       // Asesor (o parte del nombre), sin importar tildes. Va
       // antes de porPersona y del paginado, asi total y
       // siguienteOffset cuentan solo los leads del asesor.
+      for (const campo of ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "nombreEvento"]) {
+        if (req.query[campo]) {
+          const q = normalizar(req.query[campo]);
+          leads = leads.filter((l) => normalizar(l[campo]).includes(q));
+        }
+      }
+
       if (req.query.asesor) {
         const a = normalizar(req.query.asesor);
         leads = leads.filter((l) =>
@@ -1747,6 +1754,14 @@ function filtrarLeads(leads, f = {}) {
     out = out.filter((l) =>
       String(l.asesor || "").toLowerCase().includes(a)
     );
+  }
+
+  // UTM y evento: texto parcial, sin importar mayusculas ni tildes.
+  for (const campo of ["utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "nombreEvento"]) {
+    if (f[campo]) {
+      const q = normalizar(f[campo]);
+      out = out.filter((l) => normalizar(l[campo]).includes(q));
+    }
   }
 
   if (f.canal) {

@@ -147,6 +147,13 @@ export function transformar(r, extras, opts = {}) {
     area:       r.Area__c || "",
     beca:       (r.Beca_de_inter_s__c || "").toLowerCase().includes("beca") ? "si" : "no",
     gestionado: r.Gestionado__c === true ? "si" : r.Gestionado__c === false ? "no" : "desconocido",
+    utmSource:   (r.UTM_Source__c || "").trim().toLowerCase(),
+    utmMedium:   (r.UTM_Medium__c || "").trim().toLowerCase(),
+    utmCampaign: (r.UTM_Campaign__c || "").trim(),
+    utmContent:  (r.UTM_Content__c || "").trim(),
+    utmTerm:     (r.UTM_Term__c || "").trim(),
+    nombreEvento: (r.Nombre_del_Evento2__c || "").trim(),
+    idEvento:    (r.Id_del_evento__c || "").trim(),
 
     estado:    extras.estado,
     estadoPri: estadoPri(extras.estado),

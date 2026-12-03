@@ -60,6 +60,11 @@ const DIMENSIONES = {
       : "motivo_real";
   },
   gestionado: (l) => l.gestionado || "sin_dato",
+  utmSource: (l) => l.utmSource || "sin_utm",
+  utmMedium: (l) => l.utmMedium || "sin_utm",
+  utmCampaign: (l) => l.utmCampaign || "sin_utm",
+  utmContent: (l) => l.utmContent || "sin_utm",
+  nombreEvento: (l) => l.nombreEvento || "sin_evento",
 
   // Multivaluado: un lead con "INIA, LIEM" cuenta en ambos.
   // Por eso la suma de programas puede superar el total.

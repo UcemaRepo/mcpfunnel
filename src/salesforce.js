@@ -815,9 +815,14 @@ export async function cargarLeads(
   //
   // ----------------------------------------------------------
 
-  const records =
-    await sf.queryAll(`
+  // UTM y evento: si la integracion no puede leer alguno de estos
+  // campos, se repite la consulta sin ellos (la carga no falla).
+  const camposUtm = `UTM_Source__c, UTM_Medium__c, UTM_Campaign__c,
+        UTM_Content__c, UTM_Term__c, Nombre_del_Evento2__c, Id_del_evento__c,`;
+  const consultaFormularios = (extra) =>
+    sf.queryAll(`
       SELECT
+        ${extra}
         Id,
         Nombres__c,
         Apellidos__c,
@@ -850,6 +855,15 @@ export async function cargarLeads(
 
       ORDER BY CreatedDate DESC
     `);
+
+  let records;
+  try {
+    records = await consultaFormularios(camposUtm);
+  } catch (err) {
+    if (!/INVALID_FIELD|No such column/i.test(err.message)) throw err;
+    console.warn(`Campos UTM/evento no disponibles, se cargan sin ellos: ${err.message.slice(0, 200)}`);
+    records = await consultaFormularios("");
+  }
 
   // ----------------------------------------------------------
   // Applications reales de admitidos.
