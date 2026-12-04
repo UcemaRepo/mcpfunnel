@@ -609,12 +609,26 @@ async function campoCarrera(sf) {
       return f ? aSoql(f) : process.env.CAMPO_CARRERA;
     }
 
+    // Campos que hablan de la carrera de ANTES (ej. "Carrera que
+    // cursó") o del tipo de programa no sirven: se descartan.
+    const descartar = (c) =>
+      /curs|anterior|previ|origen|tipo/i.test(c.label || "");
+
+    const candidatos = campos.filter(
+      (c) =>
+        /carrera|programa|applying/i.test(`${c.label} ${c.name}`)
+    );
+    console.log(
+      "Campos candidatos a carrera: " +
+        candidatos.map((c) => `${c.name} (${c.label})`).join(", ")
+    );
+
     const f =
-      campos.find((c) => /carrera/i.test(c.label || "")) ||
       campos.find(
-        (c) =>
-          /programa/i.test(c.label || "") &&
-          !/tipo/i.test(c.label || "")
+        (c) => /carrera/i.test(c.label || "") && !descartar(c)
+      ) ||
+      campos.find(
+        (c) => /programa/i.test(c.label || "") && !descartar(c)
       ) ||
       campos.find((c) => c.name === "hed__Applying_To__c");
 
