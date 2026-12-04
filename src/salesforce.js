@@ -552,6 +552,8 @@ function conContacto(app, entrada) {
   const c = app.hed__Applicant__r || {};
   Object.defineProperties(entrada, {
     emailContacto: { value: c.Email || null, enumerable: false },
+    nombreContacto: { value: c.FirstName || null, enumerable: false },
+    apellidoContacto: { value: c.LastName || null, enumerable: false },
     telefonosContacto: {
       value: [c.MobilePhone, c.Phone].filter(Boolean),
       enumerable: false,
@@ -600,6 +602,8 @@ async function cargarApplicationsAdmitidas(sf) {
         hed__Applicant__r.Email,
         hed__Applicant__r.MobilePhone,
         hed__Applicant__r.Phone,
+        hed__Applicant__r.FirstName,
+        hed__Applicant__r.LastName,
         hed__Application_Status__c,
         hed__Application_Date__c,
         AnoLectivo__c,

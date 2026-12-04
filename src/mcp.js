@@ -246,7 +246,10 @@ function crearServidor() {
       title: "Listado de admitidos",
       description:
         "Devuelve los admitidos individuales de una cohorte, con nombre, estado, cápita y beca. Usar para casos concretos, no para totales — para eso está 'admitidos'.",
-      inputSchema: filtroCohorte,
+      inputSchema: {
+        ...filtroCohorte,
+        datosContacto: bool.describe("true = agrega nombre, apellido, DNI, mail y telefono completos del contacto de la solicitud. Solo funciona si el servidor tiene PERMITIR_TELEFONO_COMPLETO=true; si no, responde 403."),
+      },
     },
     async (a) => salida(await llamar("/admitidos/lista", a))
   );
