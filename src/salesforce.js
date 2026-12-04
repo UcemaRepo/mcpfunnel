@@ -548,9 +548,10 @@ function crearCliente({ token, inst }) {
 // con formularios sin DNI (match.js). Van como propiedades NO
 // enumerables: JSON.stringify las ignora, asi que nunca salen en
 // una respuesta de la API ni del MCP.
-function conContacto(app, entrada) {
+function conContacto(app, carrera, entrada) {
   const c = app.hed__Applicant__r || {};
   Object.defineProperties(entrada, {
+    carreraSolicitud: { value: carrera ?? null, enumerable: false },
     emailContacto: { value: c.Email || null, enumerable: false },
     nombreContacto: { value: c.FirstName || null, enumerable: false },
     apellidoContacto: { value: c.LastName || null, enumerable: false },
@@ -587,9 +588,60 @@ async function campoTipoDeIngreso(sf) {
   }
 }
 
+// Carrera de la Application. Igual que con "Tipo de ingreso",
+// se busca con el describe para no pedir un campo inexistente:
+// 1) CAMPO_CARRERA (variable de entorno), 2) un campo cuya
+// etiqueta diga "carrera" o "programa" (si es lookup, se lee el
+// Name del registro relacionado), 3) hed__Applying_To__c de EDA.
+// Devuelve la expresion SOQL a pedir, o null si no hay campo.
+async function campoCarrera(sf) {
+  const aSoql = (f) =>
+    f.type === "reference" && f.relationshipName
+      ? `${f.relationshipName}.Name`
+      : f.name;
+
+  try {
+    const d = await sf.describe("hed__Application__c");
+    const campos = d.fields || [];
+
+    if (process.env.CAMPO_CARRERA) {
+      const f = campos.find((c) => c.name === process.env.CAMPO_CARRERA);
+      return f ? aSoql(f) : process.env.CAMPO_CARRERA;
+    }
+
+    const f =
+      campos.find((c) => /carrera/i.test(c.label || "")) ||
+      campos.find(
+        (c) =>
+          /programa/i.test(c.label || "") &&
+          !/tipo/i.test(c.label || "")
+      ) ||
+      campos.find((c) => c.name === "hed__Applying_To__c");
+
+    if (!f) {
+      console.warn("No se encontro el campo de carrera en hed__Application__c");
+      return null;
+    }
+    console.log(`Carrera de la Application: ${f.name} (${f.label})`);
+    return aSoql(f);
+  } catch (err) {
+    console.warn(`No se pudo leer el describe de hed__Application__c: ${err.message}`);
+    return null;
+  }
+}
+
+function leerCampo(obj, ruta) {
+  return ruta
+    .split(".")
+    .reduce((o, k) => (o == null ? o : o[k]), obj);
+}
+
 async function cargarApplicationsAdmitidas(sf) {
   const campoTipoIngreso =
     await campoTipoDeIngreso(sf);
+
+  const soqlCarrera =
+    await campoCarrera(sf);
 
   const apps =
     await sf.queryAll(`
@@ -615,6 +667,7 @@ async function cargarApplicationsAdmitidas(sf) {
         hed__Term__r.Name,
         OwnerId,
         ${campoTipoIngreso ? `${campoTipoIngreso},` : ""}
+        ${soqlCarrera ? `${soqlCarrera},` : ""}
         CreatedDate
 
       FROM hed__Application__c
@@ -683,7 +736,7 @@ async function cargarApplicationsAdmitidas(sf) {
       !actual ||
       capita > actual.capita
     ) {
-      unique.set(key, conContacto(app, {
+      unique.set(key, conContacto(app, soqlCarrera ? leerCampo(app, soqlCarrera) : null, {
         idApplication: app.Id,
 
         numeroSolicitud:
