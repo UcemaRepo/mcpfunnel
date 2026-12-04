@@ -21,6 +21,7 @@ import {
   tasas,
   coincideEstado,
   normalizar,
+  maskTel,
 } from "./transform.js";
 
 import { montarMcp } from "./mcp.js";
@@ -218,6 +219,28 @@ function recargarSesion() {
       cargaActual = null;
     });
   return cargaActual;
+}
+
+// Agrega nombre, apellido, DNI, mail y telefono completos del
+// Contact de la solicitud. Esos datos viajan como propiedades no
+// enumerables en sesion.admitidosSalesforce (no se serializan solos).
+function conDatosContacto(admitidos, data) {
+  const porId = new Map(
+    (data.admitidosSalesforce || []).map((a) => [a.idApplication, a])
+  );
+  return admitidos.map((a) => {
+    const o = porId.get(a.idApplication) || {};
+    const tels = o.telefonosContacto || [];
+    return {
+      ...a,
+      nombre: o.nombreContacto ?? null,
+      apellido: o.apellidoContacto ?? null,
+      dni: a.dni ?? null,
+      email: o.emailContacto ?? null,
+      telefono: tels[0] ? maskTel(tels[0], false) || tels[0] : null,
+      telefonoAlternativo: tels[1] ? maskTel(tels[1], false) || tels[1] : null,
+    };
+  });
 }
 
 function getSesion() {
@@ -806,6 +829,17 @@ app.get(
           data
         );
 
+      if (
+        siNoQuery(req.query.datosContacto) &&
+        !telefonoCompletoPermitido()
+      ) {
+        return res.status(403).json({
+          ok: false,
+          error:
+            "datosContacto no esta habilitado. Hay que cargar PERMITIR_TELEFONO_COMPLETO=true en Render.",
+        });
+      }
+
       return ok(res, {
         filtroAplicado:
           resultado.filtroAplicado,
@@ -816,8 +850,9 @@ app.get(
         totalCapitas:
           resultado.totalCapitas,
 
-        admitidos:
-          resultado.admitidos,
+        admitidos: siNoQuery(req.query.datosContacto)
+          ? conDatosContacto(resultado.admitidos, data)
+          : resultado.admitidos,
       });
     } catch (error) {
       return errorResponse(
