@@ -235,6 +235,7 @@ function conDatosContacto(admitidos, data) {
       ...a,
       nombre: o.nombreContacto ?? null,
       apellido: o.apellidoContacto ?? null,
+      carrera: o.carreraSolicitud ?? null,
       dni: a.dni ?? null,
       email: o.emailContacto ?? null,
       telefono: tels[0] ? maskTel(tels[0], false) || tels[0] : null,
