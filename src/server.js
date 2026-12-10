@@ -34,6 +34,7 @@ import { montarErroresMensajeria } from "./errores-mensajeria.js";
 import { admitidosPorMes } from "./admitidos-por-mes.js";
 import { iniciarKeepAlive } from "./keepalive.js";
 import { montarPlanilla, iniciarInformePlanilla } from "./planilla.js";
+import { iniciarCargaAuto, configCargaAuto } from "./carga-auto.js";
 import { montarConciliacion } from "./conciliacion.js";
 
 const app = express();
@@ -203,6 +204,7 @@ function salidaLead(l, { compacto, conTelefono }) {
 // Recarga Salesforce con los mismos valores que POST /cargar. Si
 // ya hay una carga en curso, espera esa en lugar de lanzar otra.
 let cargaActual = null;
+const estadoCargaAuto = {};
 function recargarSesion() {
   if (cargaActual) return cargaActual;
   // Hay un POST /cargar en curso: no se lanza otra carga.
@@ -1542,6 +1544,11 @@ app.get(
 
       ultimaCarga,
 
+      cargaAutomatica: {
+        ...configCargaAuto(),
+        ...estadoCargaAuto,
+      },
+
       totalLeads:
         sesion?.leads?.length ||
         0,
@@ -1907,5 +1914,7 @@ app.listen(
     iniciarKeepAlive();
 
     iniciarInformePlanilla();
+
+    iniciarCargaAuto(recargarSesion, estadoCargaAuto);
   }
 );
